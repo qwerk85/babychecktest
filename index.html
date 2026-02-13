@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Checklista przed porodem</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --text: #1d2630;
+    --muted: #6b7785;
+    --brand: #3b82f6;
+    --ok: #16a34a;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --border: #e6e8ee;
+  }
+  [data-theme="dark"] {
+    --bg: #0f141a;
+    --card: #141b22;
+    --text: #e8eef6;
+    --muted: #9fb0c2;
+    --brand: #60a5fa;
+    --ok: #22c55e;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --border: #223042;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .container {
+    max-width: 900px;
+    margin: 24px auto;
+    padding: 0 16px;
+  }
+  header {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr;
+    margin-bottom: 16px;
+  }
+  @media (min-width: 720px) {
+    header { grid-template-columns: 1fr auto; align-items: center; }
+  }
+  h1 { margin: 0; font-size: 1.6rem; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .controls {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 640px) {
+    .controls { grid-template-columns: 1fr 1fr auto auto; }
+  }
+  input[type="text"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+  }
+  button {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--brand);
+    color: #fff;
+    border: 1px solid transparent;
+  }
+  button.danger { border-color: var(--danger); color: var(--danger); }
+  button.warn   { border-color: var(--warn); color: var(--warn); }
+  .progress-wrap {
+    margin-top: 12px;
+  }
+  .progress-line {
+    width: 100%;
+    height: 10px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress {
+    height: 100%;
+    background: linear-gradient(90deg, var(--ok), var(--brand));
+    width: 0%;
+    transition: width .2s ease;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 6px;
+  }
+  .sections {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+  }
+  @media (min-width: 860px) {
+    .sections { grid-template-columns: 1fr 1fr; }
+  }
+  .section { padding: 12px; }
+  .section h2 {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section .counts {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 8px 10px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    margin: 8px 0;
+    background: transparent;
+  }
+  .item label { cursor: pointer; }
+  .item .note {
+    grid-column: 2 / span 2;
+    margin-top: -2px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .small { font-size: 0.85rem; color: var(--muted); }
+  .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .spacer { height: 8px; }
+  .hidden { display: none !important; }
+  .footer {
+    margin: 18px 0 40px;
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app" data-theme="light">
+  <header>
+    <h1>Checklista przed porodem</h1>
+    <div class="toolbar">
+      <button id="themeToggle" title="Przełącz tryb jasny/ciemny">🌙/☀️</button>
+      <button id="expandAll">Rozwiń wszystko</button>
+      <button id="collapseAll">Zwiń wszystko</button>
+      <button id="resetAll" class="danger">Reset</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="controls">
+      <input type="text" id="search" placeholder="Szukaj w liście (np. 'torba', 'pieluchy', 'dokumenty')">
+      <div class="flex">
+        <select id="sectionSelect"></select>
+        <button id="addCustom" class="primary">Dodaj własną pozycję</button>
+      </div>
+      <button id="exportBtn" class="warn">Eksportuj stan (JSON)</button>
+      <label class="flex" for="importFile" style="cursor:pointer;">
+        <input type="file" id="importFile" accept="application/json" class="hidden">
+        <span class="badge">Importuj stan (JSON)</span>
+      </label>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-line"><div id="progress" class="progress"></div></div>
+      <div class="progress-info">
+        <span id="progressText">0% ukończono</span>
+        <span id="counters" class="small">0 / 0 zaznaczonych</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="sections" class="sections"></div>
+
+  <div class="footer">
+    Dane zapisują się automatycznie w przeglądarce (LocalStorage). Możesz też eksportować/importować postęp w pliku JSON.
+  </div>
+</div>
+
+<script>
+/** ====== DANE WYJŚCIOWE – SEKCJE I POZYCJE ======
+ * Możesz swobodnie edytować/rozszerzać listy poniżej.
+ * Każda pozycja może mieć: id, label, note (opis), required (true/false).
+ */
+const DATA = [
+  {
+    id: "dokumenty_szpital",
+    title: "📄 Dokumenty do szpitala (mama + dziecko)",
+    items: [
+      { id: "dowod", label: "Dowód osobisty / paszport", required: true },
+      { id: "skierowanie", label: "Skierowanie do szpitala (jeśli posiadasz)", note: "Nie zawsze wymagane" },
+      { id: "karta_ciazy", label: "Karta ciąży + wyniki badań", required: true, note: "USG, grupa krwi, GBS, HBs, morfologia, mocz" },
+      { id: "plan_porodu", label: "Plan porodu (jeśli przygotowany)" },
+      { id: "dokumenty_ubezp", label: "Dokumenty ubezpieczeniowe / numer PESEL", required: true },
+      { id: "akt_malzenstwa", label: "Akt małżeństwa (jeśli potrzebny do nadania nazwiska)" },
+      { id: "zgody_szpital", label: "Wypełnione zgody szpitalne (jeśli otrzymane wcześniej)" }
+    ]
+  },
+  {
+    id: "mama_szpital",
+    title: "👜 Torba do szpitala – mama",
+    items: [
+      { id: "koszula_porod", label: "Koszula do porodu (x1)", required: true },
+      { id: "koszule_karmienie", label: "Koszule do karmienia (x2)" },
+      { id: "szlafrok", label: "Szlafrok / narzutka" },
+      { id: "kapcie_klapki", label: "Kapcie + klapki pod prysznic", required: true },
+      { id: "bielizna", label: "Bielizna (w tym jednorazowa po porodzie)", required: true },
+      { id: "podklady_poporodowe", label: "Podkłady poporodowe + duże podpaski", required: true },
+      { id: "biustonosz_karmienie", label: "Biustonosz do karmienia (x1–2)" },
+      { id: "laktator", label: "Laktator (opcjonalnie)" },
+      { id: "kosmetyczka", label: "Kosmetyczka (żel, szampon, szczoteczka, pasta, kremy)", required: true },
+      { id: "reczniki", label: "Ręczniki (mały + duży)" },
+      { id: "butelka_woda", label: "Butelka na wodę + słomka", note: "Wygodne podczas porodu" },
+      { id: "przekaski", label: "Przekąski energetyczne (batony, owoce suszone)" },
+      { id: "powerbank", label: "Telefon + ładowarka + powerbank", required: true },
+      { id: "pierwsze_ubranie_powrot", label: "Ubranie na wyjście (wygodne)" }
+    ]
+  },
+  {
+    id: "dziecko_szpital",
+    title: "🍼 Torba do szpitala – dziecko",
+    items: [
+      { id: "body", label: "Body (3–5 szt.)", required: true },
+      { id: "pajace", label: "Pajacyki / śpioszki (3–5 szt.)", required: true },
+      { id: "czapeczka", label: "Czapeczka (cienka)", note: "Zależnie od pory roku" },
+      { id: "skarpetki", label: "Skarpetki / niedrapki" },
+      { id: "pieluchy", label: "Pieluchy jednorazowe (małe op.)", required: true },
+      { id: "chusteczki", label: "Chusteczki nawilżane / waciki", required: true },
+      { id: "kocyk", label: "Kocyk / rożek", required: true },
+      { id: "kosmetyki_d", label: "Kosmetyki (krem ochronny, oliwka)", note: "Często szpital zapewnia podstawy" },
+      { id: "fotelik", label: "Fotelik samochodowy (0–13 kg) – obowiązkowy do powrotu", required: true },
+      { id: "ubr_wyjscie", label: "Ubranko na wyjście ze szpitala", required: true }
+    ]
+  },
+  {
+    id: "dom_miejsce",
+    title: "🏠 Dom / kącik dla dziecka",
+    items: [
+      { id: "lozeczko", label: "Łóżeczko / dostawka + materac", required: true },
+      { id: "przescieradla", label: "Prześcieradła (min. 2 szt.)", required: true },
+      { id: "ochraniacz", label: "Ochraniacz / prześcieradło nieprzemakalne" },
+      { id: "kocyki", label: "Kocyk (1–2 szt.) + otulacze" },
+      { id: "przewijak", label: "Przewijak + podkłady jednorazowe", required: true },
+      { id: "kosz_na_smieci", label: "Kosz na pieluchy (z pokrywą)" },
+      { id: "organizery", label: "Organizery na kosmetyki i ubranka" },
+      { id: "lampka_nocna", label: "Lampka nocna (ciepłe światło)" },
+      { id: "termometr_pokoj", label: "Termometr pokojowy / higrometr" }
+    ]
+  },
+  {
+    id: "higiena_pielegnacja",
+    title: "🧴 Higiena i pielęgnacja",
+    items: [
+      { id: "pampersy_dom", label: "Pieluchy (zapas domowy)", required: true },
+      { id: "chusteczki_dom", label: "Chusteczki / waciki", required: true },
+      { id: "krem_pod_piel", label: "Krem pod pieluszkę (np. z tlenkiem cynku)" },
+      { id: "wanienka", label: "Wanienka + leżaczek (opcjonalnie)" },
+      { id: "reczniki_kapiel", label: "Ręczniki z kapturkiem (2 szt.)" },
+      { id: "mydelko", label: "Delikatny żel/mydło dla niemowląt" },
+      { id: "szczotka", label: "Szczotka z miękkim włosiem" },
+      { id: "nozyczki", label: "Nożyczki / cążki do paznokci" },
+      { id: "sol_fizjo", label: "Sól fizjologiczna + aspirator do nosa" },
+      { id: "termometr_ciala", label: "Termometr do ciała", required: true },
+      { id: "apteczka", label: "Podstawowa apteczka (np. czopki p/gorączkowe po konsultacji)" }
+    ]
+  },
+  {
+    id: "karmienie",
+    title: "🥣 Karmienie",
+    items: [
+      { id: "poduszka_karmienie", label: "Poduszka do karmienia" },
+      { id: "laktator_dom", label: "Laktator (jeśli planujesz)", note: "Wypożyczenie lub własny" },
+      { id: "butelki", label: "Butelki + smoczki (2–3 szt.)" },
+      { id: "ster", label: "Sterylizator / szczotka do butelek" },
+      { id: "podklady_laktacyjne", label: "Wkładki laktacyjne" },
+      { id: "lanolina", label: "Krem na brodawki (lanolina)" },
+      { id: "mleko_modyf", label: "Mleko modyfikowane (jeśli planowane, po konsultacji)" }
+    ]
+  },
+  {
+    id: "ubrania_pory_roku",
+    title: "👕 Ubrania i akcesoria",
+    items: [
+      { id: "body_rozmiary", label: "Body (krótki/długi rękaw) w rozmiarach 56–62", required: true },
+      { id: "pajace_rozmiary", label: "Pajacyki / śpiochy 56–62", required: true },
+      { id: "skarpetki_niedrapki", label: "Skarpetki + niedrapki" },
+      { id: "czapka_pora", label: "Czapka adekwatna do pory roku" },
+      { id: "kombinezon", label: "Kombinezon/śpiworek (zima/jesień)" },
+      { id: "rozek_otulacz", label: "Rożek / otulacz" }
+    ]
+  },
+  {
+    id: "transport_wyjazdy",
+    title: "🚗 Transport i wyjścia",
+    items: [
+      { id: "wozek", label: "Wózek (gondola + spacerówka w przyszłości)", required: true },
+      { id: "fotelik_baza", label: "Fotelik + baza ISOFIX", required: true },
+      { id: "chusta_nosidlo", label: "Chusta / nosidło (ergonomiczne)" },
+      { id: "torba_wyprawkowa", label: "Torba/plecak z przewijakiem" },
+      { id: "kocyk_podroz", label: "Kocyk/otulacz do auta" },
+      { id: "organizer_auto", label: "Organizer do auta (opcjonalnie)" }
+    ]
+  },
+  {
+    id: "elektronika_monitoring",
+    title: "📡 Elektronika / monitoring",
+    items: [
+      { id: "niania", label: "Niania elektroniczna (audio/video)" },
+      { id: "monitor_oddechu", label: "Monitor oddechu (opcjonalnie)" },
+      { id: "nawilzacz", label: "Nawilżacz powietrza (opcjonalnie)" },
+      { id: "baterie", label: "Zapas baterii / ładowarki" }
+    ]
+  },
+  {
+    id: "tata",
+    title: "🧔 Dla taty / partnera",
+    items: [
+      { id: "dokumenty_tata", label: "Dokumenty + numer telefonu do szpitala", required: true },
+      { id: "ubranie_tata", label: "Wygodne ubranie + bluza", note: "Szpitale bywają chłodne" },
+      { id: "przekaski_tata", label: "Przekąski, woda, gotówka/karta" },
+      { id: "lista_kontaktow", label: "Lista kontaktów do powiadomienia" },
+      { id: "parkowanie", label: "Sprawdzona trasa + parkowanie przy szpitalu" }
+    ]
+  },
+  {
+    id: "formalosci_po",
+    title: "🗂️ Formalności po porodzie",
+    items: [
+      { id: "zgloszenie_urzed", label: "Zgłoszenie narodzin w urzędzie", required: true },
+      { id: "pesel", label: "Nadanie PESEL + odpis aktu urodzenia", required: true },
+      { id: "ubezpieczenie", label: "Zgłoszenie do ubezpieczenia (ZUS/pracodawca)", required: true },
+      { id: "świadczenia", label: "Świadczenia/świadczenia rodzinne (jeśli przysługują)" },
+      { id: "pediatra", label: "Wybór pediatry i przychodni", required: true },
+      { id: "szczepienia", label: "Harmonogram szczepień / książeczka zdrowia", required: true }
+    ]
+  }
+];
+
+// Klucz w LocalStorage (możesz zmienić prefix, jeśli używasz wielu list na jednej domenie)
+const LS_KEY = "checklista_porod_v1";
+
+const app = document.getElementById("app");
+const sectionsEl = document.getElementById("sections");
+const progressEl = document.getElementById("progress");
+const progressTextEl = document.getElementById("progressText");
+const countersEl = document.getElementById("counters");
+const sectionSelect = document.getElementById("sectionSelect");
+const searchInput = document.getElementById("search");
+
+const themeToggle = document.getElementById("themeToggle");
+const expandAllBtn = document.getElementById("expandAll");
+const collapseAllBtn = document.getElementById("collapseAll");
+const resetAllBtn = document.getElementById("resetAll");
+const addCustomBtn = document.getElementById("addCustom");
+const exportBtn = document.getElementById("exportBtn");
+const importFile = document.getElementById("importFile");
+
+// ====== STAN ======
+let state = loadState() || { checks: {}, collapsed: {}, custom: {} };
+
+// ====== RENDER ======
+function render() {
+  sectionsEl.innerHTML = "";
+  // Select – lista sekcji
+  sectionSelect.innerHTML = DATA.map(s => `<option value="${s.id}">${s.title.replace(/^[^ ]+ /,'')}</option>`).join("");
+
+  DATA.forEach(section => {
+    const sectionCard = document.createElement("div");
+    sectionCard.className = "card section";
+    sectionCard.dataset.section = section.id;
+
+    const total = section.items.length + (state.custom[section.id]?.length || 0);
+    const checkedCount = [...section.items, ...(state.custom[section.id] || [])]
+      .filter(it => state.checks[it.id]).length;
+
+    const header = document.createElement("h2");
+    const title = document.createElement("span");
+    title.textContent = section.title;
+
+    const counts = document.createElement("span");
+    counts.className = "counts";
+    counts.textContent = `${checkedCount}/${total}`;
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.textContent = state.collapsed[section.id] ? "Rozwiń" : "Zwiń";
+    toggleBtn.addEventListener("click", () => {
+      state.collapsed[section.id] = !state.collapsed[section.id];
+      saveState();
+      render();
+    });
+
+    const headWrap = document.createElement("div");
+    headWrap.className = "flex";
+    headWrap.append(counts, toggleBtn);
+
+    header.append(title, headWrap);
+    sectionCard.appendChild(header);
+
+    const list = document.createElement("div");
+    list.className = state.collapsed[section.id] ? "hidden" : "";
+
+    // Wyszukiwarka: filtruje elementy w locie
+    const q = (searchInput.value || "").toLowerCase();
+
+    const drawItem = (it, isCustom = false) => {
+      if (q && !(it.label.toLowerCase().includes(q) || (it.note || "").toLowerCase().includes(q)))
+        return;
+
+      const row = document.createElement("div");
+      row.className = "item";
+      row.dataset.itemId = it.id;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = it.id;
+      cb.checked = !!state.checks[it.id];
+      cb.addEventListener("change", () => {
+        state.checks[it.id] = cb.checked;
+        saveState();
+        updateGlobalProgress();
+        render(); // aktualizuje liczniki sekcji
+      });
+
+      const lab = document.createElement("label");
+      lab.setAttribute("for", it.id);
+      lab.innerHTML = `${it.label} ${it.required ? '<span class="badge">ważne</span>' : ''}`;
+
+      const right = document.createElement("div");
+      right.className = "flex";
+      if (isCustom) {
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "Usuń";
+        del.addEventListener("click", () => {
+          state.custom[section.id] = (state.custom[section.id] || []).filter(ci => ci.id !== it.id);
+          delete state.checks[it.id];
+          saveState();
+          updateGlobalProgress();
+          render();
+        });
+        right.appendChild(del);
+      } else if (it.required) {
+        const req = document.createElement("span");
+        req.className = "badge";
+        req.textContent = "priorytet";
+        right.appendChild(req);
+      }
+
+      row.append(cb, lab, right);
+
+      if (it.note) {
+        const note = document.createElement("div");
+        note.className = "note";
+        note.textContent = it.note;
+        row.appendChild(note);
+      }
+
+      list.appendChild(row);
+    };
+
+    section.items.forEach(it => drawItem(it, false));
+    (state.custom[section.id] || []).forEach(it => drawItem(it, true));
+
+    sectionCard.appendChild(list);
+    sectionsEl.appendChild(sectionCard);
+  });
+
+  updateGlobalProgress();
+}
+
+function updateGlobalProgress() {
+  const allItems = DATA.flatMap(s => s.items).concat(
+    Object.values(state.custom).flatMap(arr => arr || [])
+  );
+  const total = allItems.length;
+  const done = allItems.filter(it => state.checks[it.id]).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  progressEl.style.width = pct + "%";
+  progressTextEl.textContent = `${pct}% ukończono`;
+  countersEl.textContent = `${done} / ${total} zaznaczonych`;
+}
+
+// ====== PERSISTENCJA ======
+function saveState() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+
+// ====== AKCJE GLOBALNE ======
+themeToggle.addEventListener("click", () => {
+  app.dataset.theme = app.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem(LS_KEY + "_theme", app.dataset.theme);
+});
+(function initTheme(){
+  const t = localStorage.getItem(LS_KEY + "_theme");
+  if (t) app.dataset.theme = t;
+})();
+
+expandAllBtn.addEventListener("click", () => {
+  DATA.forEach(s => state.collapsed[s.id] = false);
+  saveState(); render();
+});
+collapseAllBtn.addEventListener("click", () => {
+  DATA.forEach(s => state.collapsed[s.id] = true);
+  saveState(); render();
+});
+resetAllBtn.addEventListener("click", () => {
+  if (!confirm("Na pewno wyczyścić wszystkie zaznaczenia i pozycje własne?")) return;
+  state = { checks: {}, collapsed: {}, custom: {} };
+  saveState(); render();
+});
+
+searchInput.addEventListener("input", () => {
+  render(); // prosta filtracja przy renderze
+});
+
+addCustomBtn.addEventListener("click", () => {
+  const secId = sectionSelect.value;
+  const label = prompt("Wpisz nazwę własnej pozycji:");
+  if (!label) return;
+  const cleanId = "custom_" + secId + "_" + Math.random().toString(36).slice(2, 8);
+  state.custom[secId] = state.custom[secId] || [];
+  state.custom[secId].push({ id: cleanId, label });
+  saveState(); render();
+});
+
+exportBtn.addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "checklista_porod_stan.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+importFile.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || typeof parsed !== "object") throw new Error("Zły format");
+      state = parsed;
+      saveState(); render();
+      alert("Zaimportowano stan listy ✔");
+    } catch (err) {
+      alert("Nie udało się zaimportować pliku JSON.");
+    }
+  };
+  reader.readAsText(file, "utf-8");
+});
+
+// Start
+render();
+</script>
+</body>
+</html>
